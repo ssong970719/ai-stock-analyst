@@ -12,13 +12,28 @@ permissions:
   id-token: write
   issues: write
 
-concurrency:
-  group: weekly          # 매주 AI 분석과 같은 줄에 서서 동시에 돌지 않게
-  cancel-in-progress: false
-
 jobs:
+  # 저장소 주인이 아닌 사람이 연 추가·삭제 이슈: 대기열(concurrency)에 들어가지 않는 가벼운 작업으로 댓글만 달고 닫는다.
+  ignore:
+    if: (startsWith(github.event.issue.title, '추가') || startsWith(github.event.issue.title, '삭제')) && github.event.issue.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: 댓글 달고 닫기
+        run: |
+          gh issue comment "$ISSUE_NUMBER" -R "$GITHUB_REPOSITORY" --body "저장소 주인이 연 이슈만 관심 종목에 반영합니다. 이 이슈는 반영하지 않고 닫습니다."
+          gh issue close "$ISSUE_NUMBER" -R "$GITHUB_REPOSITORY" --reason "not planned"
+
+  # 주인이 연 이슈만 실제 처리. 작업 단위로 '매주 AI 분석'과 같은 줄에 서서 동시에 돌지 않게 한다.
   run:
-    if: startsWith(github.event.issue.title, '추가') || startsWith(github.event.issue.title, '삭제')
+    if: (startsWith(github.event.issue.title, '추가') || startsWith(github.event.issue.title, '삭제')) && github.event.issue.user.login == github.repository_owner
+    concurrency:
+      group: weekly
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:

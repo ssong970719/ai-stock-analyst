@@ -15,12 +15,15 @@ day-trader-skill(Jake Schincariol, MIT)의 방법을 일봉·20거래일 스윙�
   기간   20거래일. 그때까지 둘 다 안 닿으면 20일째 종가로 평가한다.
 
 모의 실험: 최근 약 2년(500거래일) 일봉의 (시가·고가·저가·종가)/전일 종가 비율을 5일 묶음으로
-  뽑아 이어 붙이는 블록 부트스트랩 10,000회(시드 고정). 하루 안에 손절과 목표를 모두 건드리면
+  뽑아 이어 붙이는 블록 부트스트랩 10,000회(시드 고정).
+  기본 판정은 '추세 제거' 결과다: 과거 평균 상승(하락) 속도를 빼서, 오른 종목이 앞으로도 오른다고
+  가정하지 않는다(변동성·꼬리 모양만 남김). 과거 추세를 그대로 넣은 결과는 '참고'로 함께 남긴다. 하루 안에 손절과 목표를 모두 건드리면
   손절로 본다(보수적). 시가가 손절가 아래로 갭하락하면 시가에 나간 것으로 본다(−1R보다 나쁨).
 비용: 매수·매도 수수료와 매도 거래세를 R로 바꿔 뺀다(config.json → verify.costs).
-판정: 손절이나 목표에 닿은 경우 중 목표 먼저의 비율을, 2R에서 본전이 되는 비율(33%)과 비교한다.
-  5%p 이상 높고 비용 뺀 평균 R이 +면 '유리', 5%p 이상 낮고 평균 R이 0 이하(또는 −0.15R 미만)면
-  '불리', 나머지는 '동전 던지기'. 과거 움직임으로 만든 모의 실험이지 예측이 아니다.
+판정: 비용을 뺀 평균 R(기대값)로 정한다. +0.10R 이상이면 '유리', −0.10R 이하면 '불리', 그 사이는
+  '동전 던지기'(±0.25R 넘으면 '강하게'). 추세를 뺀 모의 실험에서 기대값이 0 근처면 본전 게임이라는 뜻이라
+  동전 던지기가 많이 나오는 것이 정상이다. 목표 먼저 비율과 본전 비율(2R이면 33%)은 설명으로 함께 보인다.
+  과거 움직임으로 만든 모의 실험이지 예측이 아니다.
 """
 import json
 import math
@@ -151,9 +154,14 @@ def pct(a, q):
     return a[min(len(a) - 1, int(q * len(a)))]
 
 
-def simulate(B, plan):
+def simulate(B, plan, detrend=True):
+    """detrend=True(기본): 하루 평균 로그수익률만큼 모든 비율을 나눠 평균 추세를 0으로 만든 뒤 다시 뽑는다."""
     lb = B[-(V["lookback_days"] + 1):]
     pool = [(lb[i][1] / lb[i - 1][4], lb[i][2] / lb[i - 1][4], lb[i][3] / lb[i - 1][4], lb[i][4] / lb[i - 1][4]) for i in range(1, len(lb))]
+    drift_raw = math.expm1(statistics.mean(math.log(x[3]) for x in pool) * 252)
+    if detrend:
+        g = math.exp(statistics.mean(math.log(x[3]) for x in pool))
+        pool = [(o / g, h / g, l / g, c / g) for o, h, l, c in pool]
     H, blk = V["horizon_days"], V["block"]
     rng = random.Random(V["seed"])
     e, s, t, risk = plan["entry"], plan["stop"], plan["target"], plan["entry"] - plan["stop"]
@@ -183,8 +191,8 @@ def simulate(B, plan):
         col = sorted(pp[d] for pp in paths)
         bands.append([round(pct(col, q), 4) for q in (0.05, 0.25, 0.5, 0.75, 0.95)])
     hit = [k for o, k in zip(outs, days) if o != "neither"]
-    drift = math.expm1(statistics.mean(math.log(x[3]) for x in pool) * 252)
-    return {"replays": N, "seed": V["seed"], "block": V["block"], "pool_days": len(pool), "drift_ann": round(drift, 4),
+    return {"replays": N, "seed": V["seed"], "block": V["block"], "pool_days": len(pool), "drift_ann": round(drift_raw, 4),
+            "detrended": detrend, "kind": "추세 제거(기본)" if detrend else "과거 추세 포함(참고)",
             "p_target": round(cnt["target"] / N, 4), "p_stop": round(cnt["stop"] / N, 4), "p_neither": round(cnt["neither"] / N, 4),
             "p_green": round(sum(1 for o, R in zip(outs, Rs) if R > 0) / N, 4),
             "avg_R": round(statistics.mean(Rs), 3), "avg_R_net": round(statistics.mean(Rs) - plan["cost_R"], 3),
@@ -241,23 +249,23 @@ def verdict(mc, plan, hist):
     even = 1 / (1 + plan["r_target"])
     share = pt / (pt + ps) if pt + ps else None
     gap = (share - even) if share is not None else 0.0
-    g, strong = V["verdict_gap"], V["verdict_strong"]
+    e, strong = V.get("verdict_edge_r", 0.10), V.get("verdict_edge_strong_r", 0.25)
     avg = mc["avg_R_net"]
-    if gap >= g and avg > 0:
-        v, lvl = "유리", ("강하게" if gap >= strong else "약간")
-    elif (gap <= -g and avg <= 0) or avg < -0.15:
-        v, lvl = "불리", ("강하게" if gap <= -strong else "약간")
+    if avg >= e:
+        v, lvl = "유리", ("강하게" if avg >= strong else "약간")
+    elif avg <= -e:
+        v, lvl = "불리", ("강하게" if avg <= -strong else "약간")
     else:
         v, lvl = "동전 던지기", None
-    line = (f"20거래일 안에 목표가 먼저 {pt*100:.1f}%, 손절가 먼저 {ps*100:.1f}%, 둘 다 안 닿음 {mc['p_neither']*100:.1f}%. "
+    line = (f"[20거래일 시나리오 · 예측 아님] 20거래일 안에 목표가 먼저 {pt*100:.1f}%, 손절가 먼저 {ps*100:.1f}%, 둘 다 안 닿음 {mc['p_neither']*100:.1f}%. "
             f"{plan['r_target']:g}R 목표라 닿은 경우 중 {even*100:.0f}% 이상이 목표 먼저여야 본전인데 "
             + (f"{share*100:.0f}%였다." if share is not None else "어느 쪽에도 닿지 않았다.")
             + f" 비용을 뺀 평균 {avg:+.2f}R.")
     notes = []
     if mc["p_neither"] > 0.4:
         notes.append(f"모의 실험의 {mc['p_neither']*100:.0f}%가 20일 안에 손절·목표 어디에도 닿지 않아, 20일째 가격이 결과를 정한다.")
-    if mc.get("drift_ann", 0) > 0.3:
-        notes.append(f"지난 2년 평균 상승 속도(연 {mc['drift_ann']*100:.0f}%)가 모의 실험에 그대로 들어가 있어 결과가 낙관적일 수 있다.")
+    if mc.get("detrended") and abs(mc.get("drift_ann", 0)) > 0.15:
+        notes.append(f"지난 2년 평균 추세(연 {mc['drift_ann']*100:+.0f}%)는 빼고 계산했다. 추세가 그대로 이어진다고 보면 '참고' 값처럼 달라진다.")
     sim = (hist or {}).get("similar") or (hist or {}).get("all")
     if sim and sim.get("avg_R_net") is not None:
         if v == "유리" and sim["avg_R_net"] < 0:
@@ -304,11 +312,18 @@ def verify_stock(s, judge, fx):
         return {"error": f"일봉이 부족함({len(B)}일)"}
     plan = make_plan(B, s["market"], judge)
     plan["market"] = s["market"]
-    mc = simulate(B, plan)
+    mc = simulate(B, plan, detrend=True)
+    mc_trend = simulate(B, plan, detrend=False)
+    mc_trend.pop("bands", None)
     hist = history(B, plan)
     vd = verdict(mc, plan, hist)
+    vt = verdict(mc_trend, plan, None)
     rating = (judge or {}).get("rating")
     return {"plan": plan, "mc": mc, "history": hist, **vd, "agree": agree(rating, vd["verdict"]) if rating else "",
+            "trend_ref": {"mc": mc_trend, "verdict": vt["verdict"], "strength": vt["strength"],
+                          "line": "참고: 지난 2년 추세가 그대로 이어진다고 보면 " + vt["verdict"] + (f"({vt['strength']})" if vt["strength"] else "")
+                          + f" · 목표 먼저 {mc_trend['p_target']*100:.0f}% / 손절 먼저 {mc_trend['p_stop']*100:.0f}% · 평균 {mc_trend['avg_R_net']:+.2f}R"},
+            "scenario_label": "20거래일 매수 시나리오(과거 움직임으로 만든 모의 실험, 예측 아님)",
             "rating": rating, "size": sizing(plan, s["market"], fx),
             "method": "day-trader-skill(MIT) 방법을 일봉 20거래일 스윙에 맞게 옮김. 매수만 검증."}
 
@@ -323,7 +338,41 @@ def only_set():
     return {t.strip() for t in raw.split(",") if t.strip()}
 
 
+def from_archive():
+    """--from-archive : AI를 다시 돌리지 않고, 가장 최근 주 보관 파일(archive/)의 종목을 data/ohlc 일봉으로 다시 검증해
+    그 보관 파일의 verify 값만 바꾼다(검증 방식이 바뀌었을 때 이번 주 결과에 바로 적용)."""
+    files = sorted((ROOT / "archive").glob("*.json"))
+    if not files:
+        print("보관 파일 없음"); return
+    f = files[-1]
+    W = json.loads(f.read_text(encoding="utf-8"))
+    fx = next((m["last"] for m in W.get("macro", []) if m["sym"] == "KRW=X"), None)
+    from collections import Counter
+    before, after = Counter(), Counter()
+    for s in W["stocks"]:
+        before[(s.get("verify") or {}).get("verdict", "없음")] += 1
+        if s.get("failed"):
+            s.pop("verify", None); after["판정 실패"] += 1; continue
+        of = ROOT / "data" / "ohlc" / (safe_name(s["ticker"]) + ".json")
+        if not of.exists():
+            after["일봉 없음"] += 1; continue
+        judge = ((s.get("reports") or {}).get("judge")) or {}
+        try:
+            r = verify_stock({**s, "ohlc": json.loads(of.read_text(encoding="utf-8"))}, judge, fx)
+        except Exception as e:  # noqa: BLE001
+            r = {"error": str(e)}
+        if r.get("error"):
+            s.pop("verify", None); after["검증 실패"] += 1
+        else:
+            s["verify"] = r; after[r["verdict"]] += 1
+        print(f"  {s['name'][:18]:18} {(r.get('verdict') or r.get('error'))} {(r.get('strength') or '')}  | {(r.get('trend_ref') or {}).get('verdict', '')}")
+    f.write_text(json.dumps(W, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"→ {f.name} 다시 검증. 이전 {dict(before)} → 지금 {dict(after)}")
+
+
 def main():
+    if "--from-archive" in sys.argv:
+        return from_archive()
     D = json.loads((ROOT / "data" / "input.json").read_text(encoding="utf-8"))
     stocks = D["stocks"]
     only = only_set()

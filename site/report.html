@@ -77,7 +77,7 @@ function verifyPanel(s){
   const rr=x=>(x>0?'+':'')+x.toFixed(2)+'R';
   const hrow=(lab,x)=>x?`<tr><td>${lab}</td><td class="num">${x.n}</td><td class="num">${x.target}</td><td class="num">${x.stop}</td><td class="num">${x.neither}</td><td class="num">${x.target_share==null?'–':(x.target_share*100).toFixed(0)+'%'}</td><td class="num ${cls(x.avg_R_net)}">${rr(x.avg_R_net)}</td></tr>`:'';
   return `<section class="panel">
-    <div class="chartbar"><h2 style="margin:0">숫자 검증 · 20거래일 스윙</h2>${vbadge(v)}</div>
+    <div class="chartbar"><h2 style="margin:0">20일 매수 시나리오 · 자세히</h2>${vbadge2(v)}</div><p class="muted" style="margin:4px 0 0;font-size:12.5px">${esc(v.scenario_label||"20거래일 매수 시나리오(과거 움직임으로 만든 모의 실험, 예측 아님)")}</p>
     <p style="margin:8px 0 0">${esc(v.line)}</p>
     <div class="ostack" role="img" aria-label="모의 실험 결과 비율"><i class="t" style="width:${w(m.p_target)}%">${m.p_target>.08?'목표 먼저 '+w(m.p_target)+'%':''}</i><i class="n" style="width:${w(m.p_neither)}%">${m.p_neither>.12?'둘 다 안 닿음 '+w(m.p_neither)+'%':''}</i><i class="s" style="width:${w(m.p_stop)}%">${m.p_stop>.08?'손절 먼저 '+w(m.p_stop)+'%':''}</i></div>
     <div class="muted" style="font-size:12.5px">${m.replays.toLocaleString()}번 모의 실험 · 최근 ${m.pool_days}거래일 일봉을 ${m.block}일 묶음으로 다시 뽑아 이어 붙임 · 시드 ${m.seed}</div>
@@ -97,7 +97,7 @@ function verifyPanel(s){
     ${hrow('지난 2년 모든 날',h.all)}${hrow('비슷한 날'+(h.similar_rule?` <span class="muted" style="font-size:12px">(${esc(h.similar_rule)})</span>`:''),h.similar)}</tbody></table></div>
     <p class="muted" style="font-size:12.5px;margin:4px 0 0">${esc(h.note)}</p>`:''}
     <details style="margin-top:10px;font-size:13.5px;color:var(--ink-2)"><summary>검증 방법</summary>
-      <p style="margin:6px 0">마지막 종가에 산다고 보고, 손절가와 목표가(위험의 ${p.r_target}배)를 먼저 정한 뒤 앞으로 ${p.horizon_days}거래일을 종목 자신의 최근 일봉으로 1만 번 다시 돌립니다. 하루 안에 둘 다 건드리면 손절로 보고, 시가가 손절가 아래로 갭하락하면 시가에 나간 것으로 봅니다. 수수료·세금(${esc(p.cost_note)})을 뺍니다. 판정은 손절·목표 중 하나에 닿은 경우 가운데 목표 먼저의 비율이 본전 비율(${(v.break_even*100).toFixed(0)}%)보다 5%p 이상 높고 평균이 플러스면 '유리', 5%p 이상 낮으면 '불리', 그 사이는 '동전 던지기'입니다. 매수만 검증하며, 과거 움직임으로 만든 모의 실험이지 예측이 아닙니다.</p>
+      <p style="margin:6px 0">마지막 종가에 산다고 보고, 손절가와 목표가(위험의 ${p.r_target}배)를 먼저 정한 뒤 앞으로 ${p.horizon_days}거래일을 종목 자신의 최근 일봉으로 1만 번 다시 돌립니다. 하루 안에 둘 다 건드리면 손절로 보고, 시가가 손절가 아래로 갭하락하면 시가에 나간 것으로 봅니다. 수수료·세금(${esc(p.cost_note)})을 뺍니다. 기본 판정은 <b>과거 평균 추세를 뺀</b> 모의 실험으로 합니다('오른 종목은 계속 오른다'고 가정하지 않음). 비용 뺀 평균이 +0.10R 이상이면 '유리', −0.10R 이하면 '불리', 그 사이는 '동전 던지기'입니다. 참고로 목표 먼저 비율의 본전선은 ${(v.break_even*100).toFixed(0)}%입니다. 과거 추세를 그대로 넣은 결과는 위 '참고' 줄에 따로 보입니다. 매수만 검증하며, 과거 움직임으로 만든 모의 실험이지 예측이 아닙니다.</p>
       <p style="margin:6px 0">방법은 <a href="https://github.com/Jakeschincariol/day-trader-skill" target="_blank" rel="noopener">day-trader-skill</a>(Jake Schincariol, MIT)의 손절·목표 계획, 타임머신, 수량 계산을 일봉 스윙에 맞게 옮긴 것입니다.</p></details>
   </section>`;
 }
@@ -140,29 +140,41 @@ function datatable(s,D){
   ];
   return `<div class="tblwrap"><table><tbody>${rows.map(r=>`<tr><th style="width:44%">${r[0]}</th><td class="mono" style="font-family:inherit">${r[1]}</td></tr>`).join('')}</tbody></table></div>`;
 }
+mountGnb('ai','AI 근거 · 종목 상세');
 getJSON(dataUrl()).then(D=>{
   const s=D.stocks.find(x=>x.ticker===T);
   if(!s){$('#app').innerHTML=`<a class="back" href="./${DQ?'?d='+DQ:''}">← 목록</a><p class="err">이 주 리포트에 해당 종목이 없습니다.</p>`;return}
-  const R=s.reports,j=R.judge;
-  document.title=`${s.name} · ${j.rating} · AI 분석팀`;
+  const R=s.reports,j=R.judge||{};
+  document.title=`${s.name} · ${isFailed(s)?'판정 실패':j.rating} · AI 근거`;
+  if(D.horizon)D_HORIZON=D.horizon;
   const ext=s.market==='KR'?`<a href="https://finance.naver.com/item/main.naver?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">네이버 증권 ↗</a>`:`<a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.ticker)}" target="_blank" rel="noopener">Yahoo Finance ↗</a>`;
-  const prev=s.prev?(s.prev.rating!==j.rating?`<span class="pill chg">${s.prev.date} ${esc(s.prev.rating)} → ${esc(j.rating)}</span>`:`<span class="pill">${s.prev.date} 이후 의견 유지</span>`):'<span class="pill new">이번 주 첫 분석</span>';
+  const prev=isFailed(s)?'':s.prev?(s.prev.rating!==j.rating?`<span class="pill chg">${s.prev.date} ${esc(s.prev.rating)} → ${esc(j.rating)}</span>`:`<span class="pill">${s.prev.date} 이후 의견 유지</span>`):'<span class="pill new">이번 주 첫 분석</span>';
+  const c=consensus(s),warns=dataWarns(s),v=s.verify,tr=(v||{}).trend_ref;
+  const back=isScreener(s)?`<a href="./${DQ?'?d='+DQ:''}">← ${esc(D.week)} 목록</a>`:`<a href="mine.html">← 내 관심 종목</a>`;
+  const scen=v&&v.plan?`<div class="panel"><h3>20일 매수 시나리오 <small>별도 계산 · 예측 아님</small></h3>${vbadge2(v)}${meter3(v)}
+      <table style="width:100%;margin-top:10px;font-size:13.5px"><tr><td>진입</td><td class="num mono">${money(v.plan.entry,s.currency)}</td><td>손절</td><td class="num mono" style="color:var(--bad)">${money(v.plan.stop,s.currency)}</td><td>목표(${v.plan.r_target}R)</td><td class="num mono" style="color:var(--good)">${money(v.plan.target,s.currency)}</td></tr></table>
+      <p style="margin:8px 0 0;font-size:13.5px;color:var(--ink-2)">${esc(v.agree||'')}</p>
+      ${tr?`<div class="ref">${esc(tr.line)}<br>기본 판정은 <b>과거 평균 추세를 뺀</b> 계산입니다. 지난 2년 추세(연 ${pc(v.mc.drift_ann,0)})가 그대로 이어진다고 보면 위 '참고'처럼 달라집니다.</div>`:''}
+      <p class="muted" style="font-size:12px;margin:6px 0 0">예시 수량은 1,000만원 계좌 · 손절가 체결 가정. 갭 하락 시 손실이 더 커질 수 있습니다.</p></div>`
+    :`<div class="panel"><h3>20일 매수 시나리오</h3><p class="none">이 종목은 시나리오 계산 결과가 없습니다.</p></div>`;
   $('#app').innerHTML=`
-  <div class="xnav" style="justify-content:space-between;align-items:center">${isScreener(s)?`<a class="back" href="./${DQ?'?d='+DQ:''}">← ${esc(D.week)} 목록</a>`:`<a class="back" href="mine.html">← 내 관심 종목</a>`}<span style="display:flex;gap:8px;flex-wrap:wrap">${isMine(s)&&isScreener(s)?'<a class="xbtn" href="mine.html">내 관심 종목</a>':''}<a class="xbtn" href="https://ssong970719.github.io/stock-screener/">주식 스크리너로 →</a></span></div>
-  <header class="top" style="margin-top:8px;align-items:center">
-    <div><h1>${esc(s.name)}</h1><div class="meta">${esc(s.market==='KR'?s.code:s.ticker)} · ${MKN[s.market]} · ${esc(f_ind(s))} · 자료 기준 ${esc(D.date)} · ${ext}</div></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${rt(j.rating,true)}${vbadge(s.verify)}</div>
-  </header>
-  <section class="panel">
-    <div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center">${dots(j.confidence)}<span class="muted" style="font-size:13.5px">확신 ${j.confidence}/5 · 토론 ${esc(j.winner)} 우세 · 기간 ${esc(D.horizon)}</span>${prev}</div>
-    <p style="font-size:17px;font-weight:600;margin:10px 0 6px">${srcify(j.summary)}</p>
-    ${j.action?`<p style="margin:0;color:var(--ink-2)"><b>실행</b> · ${srcify(j.action)}</p>`:''}
-    <div class="grid3" style="margin-top:12px">
-      <div><h3 style="margin:0;font-size:15px">판단 근거</h3><ul class="pts">${(j.why||[]).map(p=>`<li>${pt(p)}</li>`).join('')}</ul></div>
-      <div><h3 style="margin:0;font-size:15px">의견을 위협하는 위험</h3><ul class="pts">${(j.key_risks||[]).map(x=>`<li>${srcify(x)}</li>`).join('')}</ul></div>
-      <div><h3 style="margin:0;font-size:15px">의견이 바뀔 조건</h3><p style="margin:6px 0 0;color:var(--ink-2);font-size:14.5px">${srcify(j.change_view)}</p></div>
-    </div>
-  </section>
+  <div class="status">${back}<span>자료 기준 ${esc(D.date)}${s.analyzed&&s.analyzed!==D.date?` · 분석 ${esc(s.analyzed)}`:''}</span>${warns.length?`<span><span class="dot ${isFailed(s)?'er':'wn'}"></span>${esc(warns.join(' · '))}</span>`:'<span><span class="dot ok"></span>자료 정상</span>'}<span>${ext}</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div><h1 class="h1v2">${esc(s.name)} <span class="muted" style="font-size:15px;font-family:var(--f-body)">${esc(s.market==='KR'?s.code:s.ticker)} · ${MKN[s.market]}${f_ind(s)?' · '+esc(f_ind(s)):''}</span></h1>
+    <div class="muted" style="font-size:13.5px">현재가 ${money((s.px||{}).close??s.price,s.currency)} · 1개월 ${pc((s.px||{}).ret_1m)}${(s.picked_by||[]).length?` · 스크리너 '${esc(s.picked_by[0])}'`:''}</div></div>
+    <span class="agr ${c.c}" style="font-size:15px">${c.t}</span></div>
+  ${isFailed(s)?`<div class="c3" style="border-color:var(--bad)"><b class="dn">AI 최종 판정 실패</b><p style="margin:6px 0 0">${esc(s.failed||'최종 판정을 읽지 못했습니다.')} — 보유(Hold)로 바꾸지 않고 실패로 표시합니다. 다음 정기 분석 때 다시 시도합니다.</p></div>`:`
+  <div class="c3"><div style="font-weight:800">3줄 결론</div><ol>
+    <li><b>무엇:</b> AI 의견 ${rbadge(s)} (확신 ${j.confidence}/5, 모델 자기평가 · 기간 ${esc(D.horizon)}) · 토론 ${esc(j.winner||'–')} 우세 ${prev}</li>
+    <li><b>왜:</b> ${srcify(j.summary)}</li>
+    <li><b>언제 생각을 바꾸나:</b> ${srcify(j.change_view||'–')}</li></ol>
+    ${j.action?`<p style="margin:6px 0 0;color:var(--ink-2)"><b>실행</b> · ${srcify(j.action)}</p>`:''}</div>`}
+  <div class="duo">
+    <div class="panel"><h3>AI 의견 <small>${esc(D.horizon)} · 근거 기반</small></h3>
+      ${isFailed(s)?'<p class="none">판정 실패</p>':`<div style="font-weight:700;color:var(--good)">＋ 판단 근거</div><ul class="pts">${(j.why||[]).map(p=>`<li>${pt(p)}</li>`).join('')}</ul>
+      <div style="font-weight:700;color:var(--bad);margin-top:8px">－ 의견을 위협하는 위험</div><ul class="pts">${(j.key_risks||[]).map(x=>`<li>${srcify(x)}</li>`).join('')}</ul>`}</div>
+    ${scen}
+  </div>
   <section class="panel">
     <div class="chartbar"><h2 style="margin:0">일봉 차트</h2><div class="seg" id="rng"><button data-n="65">3개월</button><button data-n="130" aria-pressed="true">6개월</button><button data-n="250">1년</button><button data-n="9999">전체</button></div></div>
     <div class="keyl" style="margin-top:6px"><span style="--c:var(--ma20)">20일선</span><span style="--c:var(--ma50)">50일선</span><span style="--c:var(--ma200)">200일선</span><span style="--c:var(--bad)">손절</span><span style="--c:var(--good)">목표</span><span style="--c:var(--ink-2);--s:dashed">진입</span><span style="--c:var(--accent);--s:dotted">모의 실험 중앙값·5~95% (20거래일)</span></div>

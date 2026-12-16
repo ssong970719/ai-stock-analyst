@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI 분석팀 종목 리포트</title>
-<meta name="description" content="주식 스크리너 상위 종목을 AI 분석팀(기업·매크로·퀀트·리스크)과 찬반 토론으로 검토하고, 20거래일 모의 실험으로 숫자 검증한 주간 리포트">
+<title>AI 근거 정리</title>
+<meta name="description" content="주식 스크리너 상위 종목을 AI 분석팀 의견과 별도의 20일 매수 시나리오(모의 실험)로 나란히 놓은 주간 리포트">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -12,35 +12,24 @@
 </head>
 <body>
 <main class="wrap">
-  <nav class="xnav"><a class="xbtn" href="https://ssong970719.github.io/stock-screener/">← 주식 스크리너로</a><a class="xbtn" href="mine.html">내 관심 종목 →</a></nav>
-  <header class="top">
-    <div>
-      <div class="wkband" id="wk" hidden></div>
-      <h1>AI 분석팀 종목 리포트</h1>
-      <p>주식 스크리너가 고른 상위 종목을 AI 분석팀(기업·매크로·퀀트·리스크)이 나눠 분석하고, 상승론과 하락론의 토론을 거쳐 5단계 의견을 냅니다. 마지막으로 손절가·목표가를 정해 앞으로 20거래일을 1만 번 모의 실험해, 의견이 숫자로도 맞는지 한 번 더 확인합니다.</p>
-    </div>
-    <div class="stamp">분석 기준 <b id="upd">-</b><br>매주 월요일 오후 4시 갱신</div>
-  </header>
+  <div class="status" id="status"><span>불러오는 중…</span></div>
+  <h1 class="h1v2">이번 주 AI 근거 정리</h1>
+  <p class="lead">스크리너 상위 종목을 AI 분석팀이 검토한 <b>의견(3~6개월)</b>과, 별도로 계산한 <b>20일 매수 시나리오</b>를 나란히 놓았습니다. 둘이 같은 방향인 종목부터 보세요. 줄을 누르면 근거·차트가 펼쳐집니다.</p>
+  <div id="tiles"></div>
+  <div class="bar2">
+    <div class="seg2" id="mk" role="group" aria-label="시장"></div>
+    <span id="sorts" role="group" aria-label="정렬" style="display:flex;flex-wrap:wrap;gap:6px"></span>
+    <span style="flex:1"></span>
+    <span class="disc2">⚠ 투자 권유 아님 · 시나리오는 과거 주가를 다시 뽑은 모의 실험(예측 아님)</span>
+  </div>
+  <div id="table"><div class="empty">자료를 불러오는 중입니다.</div></div>
 
-  <div class="bar">
-    <div class="seg" role="tablist" aria-label="묶음" id="gp">
-      <button role="tab" data-v="rating" aria-selected="true">AI 의견별</button>
-      <button role="tab" data-v="verify" aria-selected="false">숫자 검증별</button>
-    </div>
-    <div class="seg" role="tablist" aria-label="시장" id="mk">
-      <button role="tab" data-v="KR" aria-selected="true">한국</button>
-      <button role="tab" data-v="US" aria-selected="false">미국</button>
-    </div>
-    <div class="tabs" role="tablist" aria-label="분류" id="mt"></div>
-    <label class="wksel">주 선택 <select id="week" aria-label="주 선택"></select></label>
+  <div class="grid2b">
+    <details class="fold2"><summary>분석 과정 6단계 · 판정 기준 보기</summary><div id="proc"></div></details>
+    <details class="fold2"><summary id="mksum">시장 지표 보기</summary><div id="macro"></div></details>
   </div>
 
-  <section class="explain" id="explain"></section>
-  <div class="meta" id="meta"></div>
-  <div class="cards" id="cards"><div class="empty">자료를 불러오는 중입니다.</div></div>
-  <p class="notice">AI 의견은 공개 자료를 읽고 쓴 참고용 판단이고, <b>숫자 검증</b>은 그 종목의 지난 2년 주가 움직임을 다시 뽑아 만든 모의 실험입니다. 최근 크게 오른 종목은 그 추세가 실험에 그대로 들어가 결과가 낙관적일 수 있습니다. 근거 옆 꼬리표는 출처를, <span class="est">(추정)</span>은 자료에서 바로 나오지 않는 AI의 해석을 뜻합니다.</p>
-
-  <section>
+  <section style="margin-top:22px">
     <h2>성적표</h2>
     <p class="muted" style="margin:-4px 0 10px;font-size:14px">지난 주들에 낸 의견이 실제로 맞았는지 봅니다. 의견을 낸 날 종가에서 지금까지의 수익률을 기준지수(코스피·S&amp;P 500)와 비교합니다.</p>
     <div id="track"></div>
@@ -48,33 +37,46 @@
 
   <footer>
     자료: 주식 스크리너(후보·재무 지표), Yahoo Finance(주가·재무), 네이버 증권(국내 지표), 구글 뉴스(제목), 삼정KPMG 「2027년 국내 경제·산업 전망」. 방법 참고: TradingAgents, day-trader-skill(MIT).<br>
-    이 페이지는 AI가 공개 자료를 읽고 쓴 참고용 분석이며 <b>투자 권유가 아닙니다</b>. AI는 자료를 잘못 읽거나 틀린 판단을 할 수 있습니다. 투자 판단과 결과의 책임은 투자자 본인에게 있습니다.
+    이 페이지는 AI가 공개 자료를 읽고 쓴 참고용 분석이며 <b>투자 권유가 아닙니다</b>. 20일 시나리오는 그 종목의 지난 주가 움직임(평균 추세는 뺌)을 다시 뽑아 만든 모의 실험이지 예측이 아닙니다. 투자 판단과 결과의 책임은 투자자 본인에게 있습니다.
   </footer>
 </main>
 <script src="common.js"></script>
 <script src="cards.js"></script>
+<script src="table.js"></script>
 <script>
-let D=null,H=null,st={g:'rating',mk:'KR',k:'all'};
-try{const s=JSON.parse(localStorage.getItem('ai-st')||'null');if(s&&s.g)st=Object.assign(st,s)}catch(e){}
+let D=null,H=null,st={mk:'KR',sort:'agree'};
+try{const s=JSON.parse(localStorage.getItem('ai-st2')||'null');if(s&&s.sort)st=Object.assign(st,s)}catch(e){}
 const Q=new URLSearchParams(location.search).get('d');
-function render(){
-  try{localStorage.setItem('ai-st',JSON.stringify(st))}catch(e){}
-  document.querySelectorAll('#gp button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.g));
-  document.querySelectorAll('#mk button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.mk));
-  const M=D.stocks.filter(s=>s.market===st.mk);
-  const keys=tabKeys(st.g,M);if(!keys.some(x=>x[0]===st.k))st.k='all';
-  $('#mt').innerHTML=keys.map(([k,n,c])=>`<button role="tab" data-k="${esc(k)}" aria-selected="${k===st.k}">${esc(n)}<span class="c">${c}</span></button>`).join('');
-  $('#mt').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.k=b.dataset.k;render()});
-  const [tt,ts]=tabTitle(st.g,st.k);
-  $('#explain').innerHTML=`<div><h2>${esc(tt)}</h2><p class="sum">${esc(ts)}</p>${processHTML()}</div>
-    <div class="demo">${distHTML(M)}${macroHTML(D.macro)}</div>`;
-  const L=tabFilter(st.g,st.k,M);
-  $('#meta').innerHTML=`<span>${esc(D.week)} 분석 <b>${D.stocks.length}</b>종목</span><span>${MKN[st.mk]} <b>${M.length}</b>종목</span><span>이 분류 <b>${L.length}</b>종목</span><span>판단 기간 <b>${esc(D.horizon||'')}</b> · 검증 기간 <b>20거래일</b></span>`;
-  $('#cards').innerHTML=L.length?L.map((s,i)=>stockCard(s,i+1,{q:Q})).join(''):`<div class="empty">${MKN[st.mk]} 종목 중 이 분류에 해당하는 종목이 없습니다.</div>`;
+mountGnb('ai','AI 근거 · 매주 월 16시');
+function status(){
+  const all=D.stocks,nf=all.filter(isFailed).length;
+  const weeks=(H&&H.weeks?H.weeks:[{date:D.date,week:D.week}]).slice().reverse();
+  $('#status').innerHTML=`<span><span class="dot ${nf?'er':'ok'}"></span><b>${esc(D.week)}</b> 분석 ${all.length-nf}/${all.length}${nf?` · <b class="dn">실패 ${nf}</b>`:' · 실패 0'}</span>
+    <span>분석 ${esc((D.generated||'').replace('T',' ').slice(0,16))}</span>
+    <span>AI 의견 기간 <b>${esc(D_HORIZON)}</b> · 숫자 시나리오 <b>20거래일</b>(서로 다른 질문)</span>
+    <label>주 선택 <select id="week" aria-label="주 선택">${weeks.map((w,i)=>`<option value="${i===0?'':esc(w.date)}" ${w.date===D.date?'selected':''}>${esc(w.week)} (${esc(w.date)})</option>`).join('')}</select></label>`;
+  $('#week').addEventListener('change',e=>{location.search=e.target.value?'?d='+e.target.value:''});
 }
-function head(){
-  $('#wk').innerHTML=`<b>${esc(D.week)}</b><span class="fx">분석 종목 ${D.stocks.length}개</span><a href="${esc(D.screener_site||'https://ssong970719.github.io/stock-screener/')}">주식 스크리너 →</a> <a href="mine.html">내 관심 종목 →</a>`;$('#wk').hidden=false;
-  $('#upd').textContent=(D.generated||'').replace('T',' ').slice(0,16).replace(/-/g,'.');
+function render(){
+  try{localStorage.setItem('ai-st2',JSON.stringify(st))}catch(e){}
+  const M=D.stocks.filter(s=>s.market===st.mk);
+  $('#mk').innerHTML=['KR','US'].map(k=>`<button data-mk="${k}" aria-pressed="${k===st.mk}">${MKN[k]} ${D.stocks.filter(s=>s.market===k).length}</button>`).join('');
+  $('#mk').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.mk=b.dataset.mk;render()});
+  $('#sorts').innerHTML=sortPills(st.sort,M);
+  $('#sorts').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.sort=b.dataset.sort;render()});
+  $('#tiles').innerHTML=tilesHTML(M,MKN[st.mk]);
+  const L=sortRows(M,st.sort);
+  $('#table').innerHTML=tableHTML(L,{q:Q,empty:st.sort==='fail'?'판정에 실패한 종목이 없습니다.':`${MKN[st.mk]} 종목이 없습니다.`});
+  bindRows($('#table'),L,{q:Q});
+}
+function folds(){
+  $('#proc').innerHTML=processHTML()+`<h4>판정 기준</h4><ul class="pts">
+    <li><b>합의</b> — AI 의견이 긍정(매수·비중 확대)이고 시나리오가 '유리'면 일치(긍정), 부정(비중 축소·매도)이고 '불리'면 일치(부정), 서로 반대면 엇갈림, 보유(Hold)나 시나리오 '동전 던지기'는 관망·숫자 팽팽.</li>
+    <li><b>20일 시나리오</b> — 마지막 종가에 산다고 보고 손절가와 목표가(손절 폭의 2배)를 정한 뒤, 이 종목의 최근 일봉 움직임을 5일 묶음으로 다시 뽑아 20거래일을 1만 번 돌립니다. <b>과거 평균 추세는 빼고</b> 계산해 '오른 종목은 계속 오른다'고 가정하지 않습니다. 비용 뺀 기대값이 +0.10R 이상이면 유리, −0.10R 이하면 불리, 그 사이는 동전 던지기.</li>
+    <li><b>판정 실패</b> — AI 최종 판정을 읽지 못하면 보유(Hold)로 바꾸지 않고 실패로 표시합니다.</li></ul>`;
+  $('#macro').innerHTML=macroHTML(D.macro);
+  const k=(D.macro||[]).find(m=>m.sym==='^KS11'),v=(D.macro||[]).find(m=>m.sym==='^VIX');
+  if(k||v)$('#mksum').textContent=`시장 지표 ${(D.macro||[]).length}개 보기 — ${k?`코스피 1주 ${pc(k.chg_1w)}`:''}${v?` · VIX ${v.last}`:''}`;
 }
 function track(){
   if(!H||!H.track||!H.track.length){$('#track').innerHTML='<div class="empty">아직 지난 의견이 없어 성적표가 비어 있습니다. 다음 주부터 지난 의견의 실제 수익률을 보여 드립니다.</div>';return}
@@ -85,18 +87,14 @@ function track(){
   const det=`<details class="crit"><summary>종목별 보기 (${H.track.length}건)</summary><div class="tblwrap"><table><thead><tr><th>의견일</th><th>종목</th><th>의견</th><th class="num">당시</th><th class="num">현재</th><th class="num">수익률</th><th class="num">지수 대비</th></tr></thead><tbody>${rows.map(t=>`<tr><td class="mono">${t.date.slice(5)}</td><td>${esc(t.name)}</td><td>${esc(RKO[t.rating])}</td><td class="num">${t.then.toLocaleString()}</td><td class="num">${t.now.toLocaleString()}</td><td class="num ${cls(t.ret)}">${pc(t.ret)}</td><td class="num ${cls(t.excess)}">${pc(t.excess)}</td></tr>`).join('')}</tbody></table></div></details>`;
   $('#track').innerHTML=sum+det;
 }
-document.querySelectorAll('#gp button').forEach(b=>b.onclick=()=>{if(st.g!==b.dataset.v){st.g=b.dataset.v;st.k='all'}render()});
-document.querySelectorAll('#mk button').forEach(b=>b.onclick=()=>{st.mk=b.dataset.v;render()});
 Promise.all([getJSON(dataUrl()),getJSON('data/history.json').catch(()=>null)]).then(([d,h])=>{D=d;H=h;
+  D_HORIZON=D.horizon||D_HORIZON;
   D.stocks=D.stocks.filter(isScreener);   // 내가 직접 추가한 종목은 mine.html 에서
   if(!D.stocks.some(s=>s.market===st.mk)&&D.stocks.length)st.mk=D.stocks[0].market;
-  head();render();track();
-  const cur=D.date;
-  $('#week').innerHTML=(H&&H.weeks?H.weeks:[{date:cur,week:D.week}]).slice().reverse().map((w,i)=>`<option value="${i===0?'':esc(w.date)}" ${w.date===cur?'selected':''}>${esc(w.week)} (${esc(w.date)})</option>`).join('');
-  $('#week').addEventListener('change',e=>{location.search=e.target.value?'?d='+e.target.value:''});
+  status();render();folds();track();
 }).catch(e=>{const first=/latest\.json 404/.test(e.message);
-  $('#cards').innerHTML=first?'<div class="empty">첫 주간 분석이 아직 돌지 않았습니다. 매주 월요일 오후 4시(한국 시간)에 AI 분석과 숫자 검증 결과가 올라옵니다.</div>':`<div class="empty err">자료를 불러오지 못했습니다: ${esc(e.message)}</div>`;
-  $('#explain').hidden=true;});
+  $('#status').innerHTML=`<span><span class="dot ${first?'wn':'er'}"></span>${first?'첫 주간 분석 대기 중':'자료를 불러오지 못함'}</span>`;
+  $('#table').innerHTML=first?'<div class="empty">첫 주간 분석이 아직 돌지 않았습니다. 매주 월요일 오후 4시(한국 시간)에 AI 분석과 숫자 시나리오 결과가 올라옵니다.</div>':`<div class="empty err">자료를 불러오지 못했습니다: ${esc(e.message)}</div>`;});
 </script>
 </body>
 </html>

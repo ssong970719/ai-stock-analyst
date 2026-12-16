@@ -329,7 +329,11 @@ def news(c):
             d = ""
         out.append({"title": t, "source": src, "date": d, "link": it.findtext("link")})
     out.sort(key=lambda x: x["date"], reverse=True)
-    return out[: CFG["news_max"]]
+    from news_filter import filter_news   # '원풍' 검색에 걸린 '원풍물산' 기사 같은 다른 회사 기사 빼기
+    kept = filter_news({**c, "clean_name": clean_name(c["name"])}, out)
+    if len(kept) < len(out):
+        print(f"  · 뉴스 {c['name']}: 다른 회사로 보이는 {len(out) - len(kept)}건 뺌")
+    return kept[: CFG["news_max"]]
 
 
 # ---------------------------------------------------------------- 분야 전망

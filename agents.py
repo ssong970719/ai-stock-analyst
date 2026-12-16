@@ -70,7 +70,8 @@ def block_screen(s):
         if v:
             L.append(f"- {k}: " + " / ".join(v))
     if s.get("outlook"):
-        L.append("과거 비슷한 조건 종목의 이후 수익률 분포(기간, 중앙값, 하위, 상위, 표본 수): " +
+        L.append("이 종목 자신의 과거 기간별 수익률 분포(스크리너 계산: 이 종목의 지난 주가에서 같은 길이 구간을 굴려 잰 것, "
+                 "다른 종목 통계가 아님. 기간, 중앙값, 하위, 상위, 표본 수): " +
                  "; ".join(f"{o[0]} {P(o[1])} ({P(o[2])}~{P(o[3])}, n={o[4]})" for o in s["outlook"]))
     if s.get("target"):
         t = s["target"]
@@ -345,9 +346,16 @@ def analyze(D, s, outdir):
         reps["bull"], reps["bear"] = b.result(), r.result()
     j = safe(run_claude, p_judge(D, s, reps))
     if not j.get("error"):
-        if j.get("rating") not in RATINGS:
-            j["rating"] = next((x for x in RATINGS if x.lower() in str(j.get("rating", "")).lower()), "Hold")
-        j["rating_ko"] = RATING_KO[j["rating"]]
+        raw = str(j.get("rating", "")).strip()
+        if raw not in RATINGS:
+            # 대소문자·공백 차이만 허용. 그 밖의 값은 Hold로 바꾸지 않고 '판정 실패'로 남긴다.
+            fixed = next((x for x in RATINGS if x.lower() == raw.lower().replace(" ", "")), None)
+            if fixed:
+                j["rating"] = fixed
+            else:
+                j = {"error": f"판정값을 읽지 못함: {raw[:40]!r}", "raw": {k: j.get(k) for k in ("summary", "rating")}}
+        if not j.get("error"):
+            j["rating_ko"] = RATING_KO[j["rating"]]
     reps["judge"] = j
     reps["ticker"] = s["ticker"]
     reps["seconds"] = round(time.time() - t0)

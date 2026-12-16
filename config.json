@@ -96,6 +96,9 @@
       }
     },
     "verdict_gap": 0.05,
-    "verdict_strong": 0.15
+    "verdict_strong": 0.15,
+    "verdict_edge_r": 0.1,
+    "verdict_edge_strong_r": 0.25,
+    "detrend": true
   }
 }

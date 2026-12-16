@@ -35,12 +35,15 @@ def entry(s, rdir, vdir, odir, date):
     if not f.exists():
         return None
     r = load(f)
-    if (r.get("judge") or {}).get("error") or not (r.get("judge") or {}).get("rating"):
-        return None
+    j = r.get("judge") or {}
+    failed = bool(j.get("error")) or not j.get("rating")
     r.pop("ticker", None)
     s = dict(s)
     s["reports"] = r
     s["analyzed"] = date
+    if failed:   # 판정 실패는 숨기지 않고 '실패' 상태로 남긴다(Hold로 바꾸지 않음)
+        s["failed"] = (j.get("error") or "최종 판정 없음")[:200]
+        r["judge"] = {"rating": None, "error": s["failed"]}
     s.setdefault("source", ["screener"])
     s.setdefault("picked_by", [])
     s.setdefault("screen_reasons", {})
@@ -148,7 +151,8 @@ def main():
         prev = {}
         for P in weeks[:i]:
             for s in P["stocks"]:
-                prev[s["ticker"]] = {"date": P["date"], "rating": s["reports"]["judge"]["rating"]}
+                if not s.get("failed"):
+                    prev[s["ticker"]] = {"date": P["date"], "rating": s["reports"]["judge"]["rating"]}
         last_date = weeks[i - 1]["date"] if i else None
         for s in W["stocks"]:
             p = prev.get(s["ticker"])
@@ -162,6 +166,8 @@ def main():
         if W["date"] == cur:
             continue
         for s in W["stocks"]:
+            if s.get("failed"):
+                continue
             now = track_px.get(s["ticker"])
             then = (s.get("px") or {}).get("close") or s.get("price")
             if not now or not then:
@@ -182,7 +188,8 @@ def main():
             summ[r] = {"n": len(xs), "avg_ret": round(sum(t["ret"] for t in xs) / len(xs), 4),
                        "avg_excess": round(sum(t["excess"] for t in xs) / len(xs), 4), "hit": good}
     hist = {"weeks": [{"date": W["date"], "week": W["week"], "n": len(W["stocks"]),
-                       "dist": {r: sum(1 for s in W["stocks"] if s["reports"]["judge"]["rating"] == r) for r in RATINGS}} for W in weeks],
+                       "dist": {r: sum(1 for s in W["stocks"] if s["reports"]["judge"].get("rating") == r) for r in RATINGS},
+                       "failed": sum(1 for s in W["stocks"] if s.get("failed"))} for W in weeks],
             "track": track, "track_summary": summ, "built": datetime.now().strftime("%Y-%m-%d %H:%M")}
 
     if PUB.exists():
