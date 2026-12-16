@@ -2,70 +2,88 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>내 관심 종목 · AI 분석팀</title>
 <meta name="description" content="직접 추가한 관심 종목을 AI 분석팀과 20거래일 모의 실험으로 검토한 결과">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
 .addbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.addbox input{flex:1 1 240px;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-.addbox button,.delbtn{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:9px 16px;background:var(--panel);color:var(--ink);cursor:pointer}
-.addbox button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-.cardw{display:flex;flex-direction:column;gap:6px;min-width:0}
-.cardw .card{flex:1}
-.delbtn{align-self:flex-end;padding:4px 12px;font-size:13px;font-weight:500;color:var(--ink-2)}
-.delbtn:hover{border-color:var(--sell);color:var(--sell)}
-.pend{display:flex;flex-wrap:wrap;gap:8px}
-.pend span{font-size:13.5px;border:1px dashed var(--line);border-radius:999px;padding:4px 12px;color:var(--ink-2)}
+.addbox input{flex:1 1 240px;min-width:0;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.addbox button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--accent);border-radius:9px;padding:9px 18px;background:var(--accent);color:var(--panel)}
+.delbtn{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--panel);color:var(--ink-2)}
+.delbtn:hover{border-color:var(--bad);color:var(--bad)}
+.pend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pend span{font-size:13.5px;border:1px dashed var(--line);border-radius:999px;padding:4px 12px;color:var(--ink-2);background:var(--bg)}
+.explain .small{font-size:13px;color:var(--ink-3);margin:8px 0 0}
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
   <nav class="xnav"><a class="xbtn" href="./">← AI 분석 리포트</a><a class="xbtn" href="https://ssong970719.github.io/stock-screener/">주식 스크리너로 →</a></nav>
   <header class="top">
-    <h1>내 관심 종목</h1>
-    <div class="meta" id="meta">불러오는 중…</div>
+    <div>
+      <div class="wkband" id="wk" hidden></div>
+      <h1>내 관심 종목</h1>
+      <p>직접 추가한 종목을 스크리너 종목과 똑같이 AI 분석팀 의견과 20거래일 숫자 검증으로 살펴봅니다. 한 번 추가하면 매주 월요일 정기 분석 때도 함께 다시 분석합니다.</p>
+    </div>
+    <div class="stamp">마지막 반영 <b id="upd">-</b><br>추가 후 10분 안팎에 반영</div>
   </header>
 
-  <section class="panel">
-    <h2 style="margin-top:0">종목 추가</h2>
-    <form class="addbox" id="addf">
-      <input id="q" maxlength="40" autocomplete="off" placeholder="종목명 또는 코드·티커 (예: 삼성전자, 005930, AAPL)" aria-label="종목명 또는 코드·티커">
-      <button class="pri" type="submit">추가</button>
-    </form>
-    <p class="muted" style="font-size:13.5px;margin:8px 0 0">추가를 누르면 GitHub 이슈 작성 창이 새 탭으로 열립니다. 그 창에서 <b>Create / Submit</b>을 눌러 주세요. GitHub에 로그인한 저장소 주인만 반영되며, 분석에 10분 안팎 걸립니다. 결과는 이슈 댓글로도 알려 드립니다.</p>
-    <p class="muted" style="font-size:12.5px;margin:4px 0 0">이 저장소와 사이트는 공개라서, 관심 종목 목록과 분석 결과는 누구나 볼 수 있습니다. 매주 월요일 정기 분석 때도 함께 다시 분석합니다.</p>
+  <div class="bar">
+    <div class="seg" role="tablist" aria-label="묶음" id="gp">
+      <button role="tab" data-v="rating" aria-selected="true">AI 의견별</button>
+      <button role="tab" data-v="verify" aria-selected="false">숫자 검증별</button>
+    </div>
+    <div class="seg" role="tablist" aria-label="시장" id="mk">
+      <button role="tab" data-v="all" aria-selected="true">전체</button>
+      <button role="tab" data-v="KR" aria-selected="false">한국</button>
+      <button role="tab" data-v="US" aria-selected="false">미국</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="분류" id="mt"></div>
+  </div>
+
+  <section class="explain">
+    <div>
+      <h2>종목 추가</h2>
+      <p class="sum">종목명이나 코드·티커를 넣고 추가를 누르면 GitHub 이슈 작성 창이 새 탭으로 열립니다. 그 창에서 <b>Create</b>를 눌러 주세요.</p>
+      <form class="addbox" id="addf">
+        <input id="q" maxlength="40" autocomplete="off" placeholder="종목명 또는 코드·티커 (예: 삼성전자, 005930, AAPL)" aria-label="종목명 또는 코드·티커">
+        <button type="submit">추가</button>
+      </form>
+      <p class="small">GitHub에 로그인한 저장소 주인만 반영되며, 분석에 10분 안팎 걸립니다. 결과는 이슈 댓글로도 알려 드립니다. 이 저장소와 사이트는 공개라서 관심 종목 목록과 분석 결과는 누구나 볼 수 있습니다.</p>
+      <div id="pendbox" hidden><h4>분석 대기 중</h4><div class="pend" id="pend"></div></div>
+    </div>
+    <div class="demo" id="side"><div class="cap">불러오는 중…</div></div>
   </section>
 
-  <section id="pendsec" hidden>
-    <h2>분석 대기 중</h2>
-    <div class="pend" id="pend"></div>
-  </section>
-
-  <section>
-    <h2>분석 결과</h2>
-    <div class="cards" id="cards"><p class="none">자료를 불러오는 중입니다.</p></div>
-  </section>
-
-  <p class="disc">AI가 공개 자료를 읽고 쓴 참고용 분석이고, 숫자 검증은 과거 움직임으로 만든 모의 실험입니다. <b>투자 권유가 아니며</b>, 투자 결정과 그 책임은 본인에게 있습니다.</p>
-</div>
+  <div class="meta" id="meta"></div>
+  <div class="cards" id="cards"><div class="empty">자료를 불러오는 중입니다.</div></div>
+  <p class="notice">AI가 공개 자료를 읽고 쓴 참고용 분석이고, 숫자 검증은 과거 움직임으로 만든 모의 실험입니다. 근거 옆 꼬리표는 출처를, <span class="est">(추정)</span>은 자료에서 바로 나오지 않는 AI의 해석을 뜻합니다.</p>
+  <footer>이 페이지는 <b>투자 권유가 아닙니다</b>. 투자 판단과 결과의 책임은 투자자 본인에게 있습니다.</footer>
+</main>
 <script src="common.js"></script>
+<script src="cards.js"></script>
 <script>
 const REPO='https://github.com/ssong970719/ai-stock-analyst';
+let MINE=[],st={g:'rating',mk:'all',k:'all'};
 function issueUrl(title,body){return `${REPO}/issues/new?${new URLSearchParams({title,labels:'watchlist',body}).toString()}`}
-function views(r){
-  const a=[['기업',r.equity],['매크로',r.macro],['퀀트',r.quant]].map(([n,x])=>`<div>${n}<b class="${x&&!x.error?vcls(x.view):''}">${x&&!x.error?vsym(x.view)+' '+esc(x.view):'–'}</b></div>`);
-  const k=r.risk; a.push(`<div>리스크<b class="${k&&!k.error?(k.level==='높음'?'vneg':k.level==='낮음'?'vpos':'vneu'):''}">${k&&!k.error?esc(k.level):'–'}</b></div>`);
-  return `<div class="views">${a.join('')}</div>`;
+function render(){
+  document.querySelectorAll('#gp button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.g));
+  document.querySelectorAll('#mk button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.mk));
+  const M=MINE.filter(s=>st.mk==='all'||s.market===st.mk);
+  const keys=tabKeys(st.g,M);if(!keys.some(x=>x[0]===st.k))st.k='all';
+  $('#mt').innerHTML=keys.map(([k,n,c])=>`<button role="tab" data-k="${esc(k)}" aria-selected="${k===st.k}">${esc(n)}<span class="c">${c}</span></button>`).join('');
+  $('#mt').querySelectorAll('button').forEach(b=>b.onclick=()=>{st.k=b.dataset.k;render()});
+  const [tt,ts]=tabTitle(st.g,st.k);
+  $('#side').innerHTML=MINE.length?`<div class="cap">${esc(tt)}</div><p class="sum" style="margin:0 0 10px;color:var(--ink-2);font-size:14px">${esc(ts)}</p>${distHTML(M)}`:`<div class="cap">아직 분석한 관심 종목이 없습니다</div>${processHTML()}`;
+  const L=tabFilter(st.g,st.k,M);
+  $('#meta').innerHTML=`<span>관심 종목 분석 완료 <b>${MINE.length}</b>개</span><span>이 분류 <b>${L.length}</b>개</span>`;
+  const del=s=>`<button class="delbtn" type="button" data-t="${esc(s.ticker)}" data-n="${esc(s.name)}">관심 종목에서 빼기</button>`;
+  $('#cards').innerHTML=L.length?L.map((s,i)=>stockCard(s,i+1,{extra:del(s)})).join(''):`<div class="empty">${MINE.length?'이 분류에 해당하는 종목이 없습니다.':'아직 분석한 관심 종목이 없습니다. 위에서 종목을 추가해 보세요.'}</div>`;
 }
-function card(s){const j=s.reports.judge,px=s.px||{};
-  return `<div class="cardw"><a class="card" href="report.html?t=${encodeURIComponent(s.ticker)}">
-    <div class="hd"><div><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.market==='KR'?s.code:s.ticker)} · ${MKN[s.market]} · ${esc((s.fund||{}).industry||s.industry||s.sector||'')}</div></div>${rt(j.rating)}</div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${dots(j.confidence)}<span class="muted" style="font-size:12.5px">토론 ${esc(j.winner||'')} 우세</span>${vbadge(s.verify,true)}${isScreener(s)?'<span class="pill">스크리너도 선정</span>':''}</div>
-    <div class="sum">${srcify(j.summary)}</div>
-    ${views(s.reports)}
-    <div class="foot"><span>${money(px.close??s.price,s.currency)} <span class="${cls(px.ret_1m)}">1개월 ${pc(px.ret_1m)}</span></span><span>분석 ${esc((s.analyzed||'').slice(5))}${s.added?` · 추가 ${esc(s.added.slice(5))}`:''}</span></div>
-  </a><button class="delbtn" type="button" data-t="${esc(s.ticker)}" data-n="${esc(s.name)}">관심 종목에서 빼기</button></div>`}
 $('#addf').addEventListener('submit',e=>{e.preventDefault();
   const q=$('#q').value.trim().replace(/\s+/g,' ');
   if(!q){$('#q').focus();return}
@@ -77,14 +95,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('.delbtn');if(!b)
   window.open(issueUrl(`삭제: ${b.dataset.t}`,`${b.dataset.n}(${b.dataset.t})를 관심 종목에서 뺍니다. 이 이슈를 그대로 제출(Create)해 주세요.`),'_blank','noopener');
 });
 function alertLine(msg){let p=$('#addmsg');if(!p){p=document.createElement('p');p.id='addmsg';p.className='err';p.style.margin='8px 0 0';$('#addf').after(p)}p.textContent=msg}
+document.querySelectorAll('#gp button').forEach(b=>b.onclick=()=>{if(st.g!==b.dataset.v){st.g=b.dataset.v;st.k='all'}render()});
+document.querySelectorAll('#mk button').forEach(b=>b.onclick=()=>{st.mk=b.dataset.v;render()});
 Promise.all([getJSON('data/latest.json').catch(()=>null),getJSON('data/watchlist.json').catch(()=>[]),getJSON('data/history.json').catch(()=>null)]).then(([D,W,H])=>{
-  const mine=D?D.stocks.filter(isMine):[];
-  const done=new Set(mine.map(s=>s.ticker));
+  MINE=D?D.stocks.filter(isMine):[];
+  const done=new Set(MINE.map(s=>s.ticker));
   const wait=(W||[]).filter(w=>!done.has(w.ticker));
-  $('#meta').textContent=`관심 종목 ${(W||[]).length}개 · 분석 완료 ${mine.length}개${H&&H.built?` · 마지막 반영 ${H.built}`:''}`;
-  if(wait.length){$('#pend').innerHTML=wait.map(w=>`<span>${esc(w.name)} (${esc(w.market==='KR'?w.code:w.ticker)}) · ${esc(w.added||'')} 추가</span>`).join('');$('#pendsec').hidden=false}
-  mine.sort((a,b)=>RATINGS.indexOf(a.reports.judge.rating)-RATINGS.indexOf(b.reports.judge.rating)||(b.reports.judge.confidence||0)-(a.reports.judge.confidence||0));
-  $('#cards').innerHTML=mine.length?mine.map(card).join(''):'<div class="panel none">아직 분석한 관심 종목이 없습니다. 위에서 종목을 추가해 보세요.</div>';
+  $('#wk').innerHTML=`<b>관심 종목 ${(W||[]).length}개</b><span class="fx">분석 완료 ${MINE.length}개</span>${D?`<a href="./">${esc(D.week)} 스크리너 종목 →</a>`:''}`;$('#wk').hidden=false;
+  $('#upd').textContent=H&&H.built?H.built.replace(/-/g,'.'):'-';
+  if(wait.length){$('#pend').innerHTML=wait.map(w=>`<span>${esc(w.name)} (${esc(w.market==='KR'?w.code:w.ticker)}) · ${esc(w.added||'')} 추가</span>`).join('');$('#pendbox').hidden=false}
+  render();
 });
 </script>
 </body>
