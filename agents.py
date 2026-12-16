@@ -60,8 +60,13 @@ def N(x, d=2):
 
 
 def block_screen(s):
-    L = [f"선정한 기법: {', '.join(s['picked_by'])}"]
-    for k, v in s["screen_reasons"].items():
+    if not s.get("picked_by"):
+        L = ["이 종목은 스크리너가 고른 종목이 아니라 사용자가 직접 추가한 관심 종목이다. 스크리너 선정 이유·점수 자료는 없다."]
+    else:
+        L = [f"선정한 기법: {', '.join(s['picked_by'])}"]
+        if "mine" in (s.get("source") or []):
+            L.append("사용자의 관심 종목 목록에도 들어 있다.")
+    for k, v in (s.get("screen_reasons") or {}).items():
         if v:
             L.append(f"- {k}: " + " / ".join(v))
     if s.get("outlook"):
@@ -352,9 +357,22 @@ def analyze(D, s, outdir):
     return reps
 
 
+def only_set():
+    """--only TICKER[,TICKER] : 그 종목만 처리(내 관심 종목을 바로 분석할 때)."""
+    import sys as _s
+    if "--only" not in _s.argv:
+        return None
+    i = _s.argv.index("--only")
+    raw = _s.argv[i + 1] if i + 1 < len(_s.argv) else ""
+    return {t.strip() for t in raw.split(",") if t.strip()}
+
+
 def main():
     D = json.loads((ROOT / "data" / "input.json").read_text(encoding="utf-8"))
     stocks = D["stocks"]
+    only = only_set()
+    if only is not None:
+        stocks = [s for s in stocks if s["ticker"] in only or s["code"] in only]
     if "--limit" in sys.argv:
         stocks = stocks[: int(sys.argv[sys.argv.index("--limit") + 1])]
     outdir = ROOT / "data" / "reports" / D["date"]
@@ -362,7 +380,8 @@ def main():
     print(f"AI 분석팀: {len(stocks)}종목, 종목당 claude 7회")
     with ThreadPoolExecutor(CFG.get("stock_workers", 2)) as ex:
         list(ex.map(lambda s: analyze(D, s, outdir), stocks))
-    ok = sum(1 for f in outdir.glob("*.json") if not (json.loads(f.read_text(encoding="utf-8")).get("judge") or {}).get("error"))
+    names = {re.sub(r"[^\w.-]", "_", s["ticker"]) + ".json" for s in stocks}
+    ok = sum(1 for f in outdir.glob("*.json") if f.name in names and not (json.loads(f.read_text(encoding="utf-8")).get("judge") or {}).get("error"))
     print(f"완료: 최종 의견 {ok}개 → {outdir}")
     if ok == 0:
         sys.exit(1)

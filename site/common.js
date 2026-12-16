@@ -23,3 +23,7 @@ function getJSON(u){return fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw n
 const VDC={'유리':'good','동전 던지기':'flip','불리':'bad'};
 function vbadge(v,small){if(!v||!v.verdict)return '';return `<span class="vd ${VDC[v.verdict]||'flip'}${small?' sm':''}" title="숫자 검증: 20거래일 1만 번 모의 실험">검증 ${esc(v.verdict)}${v.strength&&v.verdict!=='동전 던지기'?`<small>${esc(v.strength)}</small>`:''}</span>`}
 const safeName=t=>String(t).replace(/[^\w.-]/g,'_');
+/* 스크리너가 고른 종목인지, 내가 추가한 관심 종목인지 (예전 자료에는 source 가 없음 → 스크리너) */
+const srcOf=s=>s.source||['screener'];
+const isScreener=s=>srcOf(s).includes('screener');
+const isMine=s=>srcOf(s).includes('mine');

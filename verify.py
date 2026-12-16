@@ -313,9 +313,22 @@ def verify_stock(s, judge, fx):
             "method": "day-trader-skill(MIT) 방법을 일봉 20거래일 스윙에 맞게 옮김. 매수만 검증."}
 
 
+def only_set():
+    """--only TICKER[,TICKER] : 그 종목만 처리(내 관심 종목을 바로 분석할 때)."""
+    import sys as _s
+    if "--only" not in _s.argv:
+        return None
+    i = _s.argv.index("--only")
+    raw = _s.argv[i + 1] if i + 1 < len(_s.argv) else ""
+    return {t.strip() for t in raw.split(",") if t.strip()}
+
+
 def main():
     D = json.loads((ROOT / "data" / "input.json").read_text(encoding="utf-8"))
     stocks = D["stocks"]
+    only = only_set()
+    if only is not None:
+        stocks = [s for s in stocks if s["ticker"] in only or s["code"] in only]
     if "--limit" in sys.argv:
         stocks = stocks[: int(sys.argv[sys.argv.index("--limit") + 1])]
     fx = next((m["last"] for m in D.get("macro", []) if m["sym"] == "KRW=X"), None)

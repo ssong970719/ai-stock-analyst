@@ -4,6 +4,12 @@
 - public/data/latest.json : 이번 주 (지난주 의견 대비 변화 포함)
 - public/data/archive/<날짜>.json : 지난 주들
 - public/data/history.json : 주 목록 + 성적표(의견을 낸 뒤 실제 수익률 vs 기준지수)
+- public/data/watchlist.json : 내 관심 종목 목록(mine.html 용)
+
+    python build.py                 이번 주 전체를 보관하고 페이지를 만든다
+    python build.py --no-new        보관된 주로 페이지만 다시 만든다
+    python build.py --only T        data/input.json 의 T 종목 결과를 가장 최근 주 보관 파일에 합친다(내 관심 종목 바로 분석)
+    python build.py --remove T      가장 최근 주 보관 파일에서 내 관심 종목 T 를 뺀다
 """
 import json
 import re
@@ -23,37 +29,51 @@ def load(p):
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def make_week():
+def entry(s, rdir, vdir, odir, date):
+    name = re.sub(r"[^\w.-]", "_", s["ticker"])
+    f = rdir / (name + ".json")
+    if not f.exists():
+        return None
+    r = load(f)
+    if (r.get("judge") or {}).get("error") or not (r.get("judge") or {}).get("rating"):
+        return None
+    r.pop("ticker", None)
+    s = dict(s)
+    s["reports"] = r
+    s["analyzed"] = date
+    s.setdefault("source", ["screener"])
+    s.setdefault("picked_by", [])
+    s.setdefault("screen_reasons", {})
+    ohlc = s.pop("ohlc", None)
+    if ohlc:
+        (odir / f"{name}.json").write_text(json.dumps(ohlc[-400:], separators=(",", ":")), encoding="utf-8")
+    vf = vdir / f"{name}.json"
+    if vf.exists():
+        v = load(vf)
+        if not v.get("error"):
+            s["verify"] = v
+    return s
+
+
+def make_week(only=False):
     D = load(ROOT / "data" / "input.json")
     rdir = ROOT / "data" / "reports" / D["date"]
     vdir = ROOT / "data" / "verify" / D["date"]
     odir = ROOT / "data" / "ohlc"
-    if odir.exists():
+    if odir.exists() and not only:
         shutil.rmtree(odir)
-    odir.mkdir(parents=True)
-    stocks = []
-    for s in D["stocks"]:
-        f = rdir / (re.sub(r"[^\w.-]", "_", s["ticker"]) + ".json")
-        if not f.exists():
-            continue
-        r = load(f)
-        if (r.get("judge") or {}).get("error") or not (r.get("judge") or {}).get("rating"):
-            continue
-        r.pop("ticker", None)
-        s = dict(s)
-        s["reports"] = r
-        name = re.sub(r"[^\w.-]", "_", s["ticker"])
-        ohlc = s.pop("ohlc", None)
-        if ohlc:
-            (odir / f"{name}.json").write_text(json.dumps(ohlc[-400:], separators=(",", ":")), encoding="utf-8")
-        vf = vdir / f"{name}.json"
-        if vf.exists():
-            v = load(vf)
-            if not v.get("error"):
-                s["verify"] = v
-        stocks.append(s)
+    odir.mkdir(parents=True, exist_ok=True)
+    stocks = [e for e in (entry(s, rdir, vdir, odir, D["date"]) for s in D["stocks"]) if e]
     if not stocks:
         return None
+    files = sorted(ARCH.glob("*.json")) if ARCH.exists() else []
+    if only and files:
+        W = load(files[-1])
+        new = {e["ticker"] for e in stocks}
+        W["stocks"] = [x for x in W["stocks"] if x["ticker"] not in new] + stocks
+        files[-1].write_text(json.dumps(W, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"→ {files[-1].name} 에 {len(stocks)}종목 합침:", ", ".join(e["name"] for e in stocks))
+        return D
     W = {k: D[k] for k in ("generated", "date", "week", "screener_updated", "macro", "outlook", "bench")}
     W["horizon"] = CFG["horizon"]
     W["screener_site"] = CFG["screener_site"]
@@ -65,10 +85,41 @@ def make_week():
     return D
 
 
+def remove(ticker):
+    files = sorted(ARCH.glob("*.json")) if ARCH.exists() else []
+    if not files:
+        return
+    W = load(files[-1])
+    keep = []
+    for x in W["stocks"]:
+        if ticker in (x["ticker"], x.get("code")):
+            src = [v for v in (x.get("source") or ["screener"]) if v != "mine"]
+            if not src:
+                print("→ 뺌:", x["name"])
+                continue
+            x["source"] = src
+        keep.append(x)
+    W["stocks"] = keep
+    files[-1].write_text(json.dumps(W, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def arg(flag):
+    return sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv and sys.argv.index(flag) + 1 < len(sys.argv) else None
+
+
+def copy_watchlist():
+    wl = ROOT / "watchlist.json"
+    (PUB / "data").mkdir(parents=True, exist_ok=True)
+    (PUB / "data" / "watchlist.json").write_text(wl.read_text(encoding="utf-8") if wl.exists() else "[]", encoding="utf-8")
+
+
 def main():
     D = None
-    if "--no-new" not in sys.argv:
-        D = make_week()
+    if arg("--remove"):
+        for t in arg("--remove").split(","):
+            remove(t.strip())
+    elif "--no-new" not in sys.argv:
+        D = make_week(only="--only" in sys.argv)
         if D is None:
             print("이번 주 보고서 없음 — 지난 자료로만 만든다")
     files = sorted(ARCH.glob("*.json")) if ARCH.exists() else []
@@ -81,10 +132,16 @@ def main():
             if f.is_file():
                 shutil.copy(f, PUB / f.name)
         (PUB / "data" / "history.json").write_text(json.dumps({"weeks": [], "track": [], "track_summary": {}}), encoding="utf-8")
+        copy_watchlist()
         (PUB / ".nojekyll").write_text("")
         return
     weeks = [load(f) for f in files]
     track_px = load(ROOT / "data" / "input.json").get("track", {}) if (ROOT / "data" / "input.json").exists() else {}
+    tf = ROOT / "data" / "track.json"   # 성적표 가격을 저장해 두어, 페이지만 다시 만들 때도 성적표가 비지 않게
+    if track_px:
+        tf.write_text(json.dumps(track_px, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    elif tf.exists():
+        track_px = load(tf)
 
     # 지난주 대비 변화
     for i, W in enumerate(weeks):
@@ -140,6 +197,7 @@ def main():
         shutil.copytree(ROOT / "data" / "ohlc", PUB / "data" / "ohlc")
     (PUB / "data" / "latest.json").write_text(json.dumps(weeks[-1], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (PUB / "data" / "history.json").write_text(json.dumps(hist, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    copy_watchlist()
     (PUB / ".nojekyll").write_text("")
     print(f"→ public/ : {len(weeks)}주, 이번 주 {len(weeks[-1]['stocks'])}종목, 성적표 {len(track)}건")
 

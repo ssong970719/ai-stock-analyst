@@ -50,7 +50,7 @@ def load_screener():
     return get(CFG["source"]).json()
 
 
-def candidates(j):
+def candidates(j, with_pool=False):
     pool = {}
 
     def add(p, mk, label):
@@ -90,7 +90,53 @@ def candidates(j):
         for k, M in ch.get("methods", {}).items():
             for p in M["picks"].get(mk, []):
                 add(p, mk, M["name"])
-    return [pool[t] for t in chosen]
+    for t in chosen:
+        pool[t]["source"] = ["screener"]
+    out = [pool[t] for t in chosen]
+    return (out, pool) if with_pool else out
+
+
+def load_watchlist():
+    p = ROOT / "watchlist.json"
+    if not p.exists():
+        return []
+    try:
+        wl = json.loads(p.read_text(encoding="utf-8"))
+        return [w for w in wl if isinstance(w, dict) and w.get("ticker") and w.get("market") in CFG["markets"]]
+    except Exception as e:  # noqa: BLE001
+        print("  ! watchlist.json 읽기 실패", e, file=sys.stderr)
+        return []
+
+
+def add_mine(cands, pool, wl):
+    """내 관심 종목을 후보에 더한다. 스크리너 후보와 겹치면 source 에 'mine' 만 붙인다."""
+    by = {c["ticker"]: c for c in cands}
+    for w in wl:
+        t = w["ticker"]
+        if t in by:
+            if "mine" not in by[t]["source"]:
+                by[t]["source"].append("mine")
+            by[t]["added"] = w.get("added")
+            continue
+        base = pool.get(t)
+        c = dict(base) if base else {"ticker": t, "code": w.get("code") or t.split(".")[0], "name": w.get("name") or t, "market": w["market"],
+                                     "currency": "KRW" if w["market"] == "KR" else "USD", "price": None, "sector": None,
+                                     "picked_by": [], "screen_reasons": {}, "m": None, "outlook": None, "target": None, "fair": None}
+        c["source"] = ["mine"]
+        c["added"] = w.get("added")
+        cands.append(c)
+        by[t] = c
+    return cands
+
+
+def only_set():
+    """--only TICKER[,TICKER] : 그 종목만 처리(내 관심 종목을 바로 분석할 때)."""
+    import sys as _s
+    if "--only" not in _s.argv:
+        return None
+    i = _s.argv.index("--only")
+    raw = _s.argv[i + 1] if i + 1 < len(_s.argv) else ""
+    return {t.strip() for t in raw.split(",") if t.strip()}
 
 
 # ---------------------------------------------------------------- 주가
@@ -297,8 +343,15 @@ def outlook_for(c, OUT, KRI):
 
 def main():
     j = load_screener()
-    cands = candidates(j)
-    print("후보", len(cands), "종목:", ", ".join(c["name"] for c in cands))
+    cands, pool = candidates(j, with_pool=True)
+    wl = load_watchlist()
+    cands = add_mine(cands, pool, wl)
+    only = only_set()
+    if only is not None:
+        cands = [c for c in cands if c["ticker"] in only or c["code"] in only]
+        if not cands:
+            sys.exit(f"--only {sorted(only)} 에 해당하는 종목이 스크리너 후보·watchlist.json 에 없습니다.")
+    print("후보", len(cands), "종목:", ", ".join(c["name"] for c in cands), f"(내 관심 종목 {len(wl)}개 포함)")
     OUT = json.loads((ROOT / "outlook_2027.json").read_text(encoding="utf-8"))
     kip = ROOT / "data" / "kr_industry.json"
     KRI = json.loads(kip.read_text(encoding="utf-8"))["codes"] if kip.exists() else {}
@@ -316,6 +369,8 @@ def main():
             rows = history(c["ticker"])
             c["px"] = stats(rows, bench.get(c["market"]))
             c["ohlc"] = ohlc(rows)
+            if c.get("price") is None and c["px"]:
+                c["price"] = c["px"]["close"]
         except Exception as e:  # noqa: BLE001
             print("  ! 주가 실패", c["ticker"], e, file=sys.stderr)
             c["px"] = None
@@ -359,7 +414,7 @@ def main():
             "medians": {mk: j["markets"][mk].get("medians", {}) for mk in CFG["markets"]},
             "macro": macro, "outlook": {"report": OUT["report"], "macro": OUT["macro"]},
             "bench": {mk: (stats(b) if b else None) for mk, b in bench.items()},
-            "track": track, "stocks": cands}
+            "track": track, "stocks": cands, "only": sorted(c["ticker"] for c in cands) if only is not None else None}
     for b in data["bench"].values():
         if b:
             b.pop("weekly", None)

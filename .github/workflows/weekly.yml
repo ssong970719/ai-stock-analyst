@@ -61,7 +61,7 @@ jobs:
         run: |
           git config user.name "ai-analyst-bot"
           git config user.email "ai-analyst-bot@users.noreply.github.com"
-          for p in archive data/ohlc data/kr_industry.json; do [ -e "$p" ] && git add "$p"; done
+          for p in archive data/ohlc data/kr_industry.json data/track.json; do [ -e "$p" ] && git add "$p"; done
           git diff --cached --quiet || git commit -m "주간 AI 분석 $(TZ=Asia/Seoul date +%Y-%m-%d)"
           git push
       - uses: actions/configure-pages@v5

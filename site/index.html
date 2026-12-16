@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="wrap">
-  <nav class="xnav"><a class="xbtn" href="https://ssong970719.github.io/stock-screener/">← 주식 스크리너로</a></nav>
+  <nav class="xnav"><a class="xbtn" href="https://ssong970719.github.io/stock-screener/">← 주식 스크리너로</a><a class="xbtn" href="mine.html">내 관심 종목 →</a></nav>
   <header class="top">
     <h1>AI 분석팀 종목 리포트</h1>
     <div class="meta" id="meta">불러오는 중…</div>
@@ -80,7 +80,7 @@ function render(){
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${dots(j.confidence)}<span class="muted" style="font-size:12.5px">토론 ${esc(j.winner||'')} 우세</span>${change(s)}${vbadge(s.verify,true)}</div>
       <div class="sum">${srcify(j.summary)}</div>
       ${views(s.reports)}
-      <div class="foot"><span>${money(px.close??s.price,s.currency)} <span class="${cls(px.ret_1m)}">1개월 ${pc(px.ret_1m)}</span></span><span>${esc(s.picked_by.slice(0,2).join(' · '))}</span></div>
+      <div class="foot"><span>${money(px.close??s.price,s.currency)} <span class="${cls(px.ret_1m)}">1개월 ${pc(px.ret_1m)}</span></span><span>${isMine(s)?'★ 관심 · ':''}${esc((s.picked_by||[]).slice(0,2).join(' · '))}</span></div>
     </a>`}).join(''):'<p class="none">조건에 맞는 종목이 없습니다.</p>';
 }
 function head(){
@@ -101,6 +101,7 @@ function track(){
   $('#track').innerHTML=sum+det;
 }
 Promise.all([getJSON(dataUrl()),getJSON('data/history.json').catch(()=>null)]).then(([d,h])=>{D=d;H=h;
+  D.stocks=D.stocks.filter(isScreener);   // 내가 직접 추가한 종목은 mine.html 에서
   head();render();track();
   const cur=D.date;
   $('#week').innerHTML=(H?H.weeks:[{date:cur,week:D.week}]).slice().reverse().map((w,i)=>`<option value="${i===0?'':w.date}" ${w.date===cur?'selected':''}>${esc(w.week)} (${w.date})</option>`).join('');

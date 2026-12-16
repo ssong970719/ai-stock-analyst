@@ -145,7 +145,7 @@ getJSON(dataUrl()).then(D=>{
   const ext=s.market==='KR'?`<a href="https://finance.naver.com/item/main.naver?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">네이버 증권 ↗</a>`:`<a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.ticker)}" target="_blank" rel="noopener">Yahoo Finance ↗</a>`;
   const prev=s.prev?(s.prev.rating!==j.rating?`<span class="pill chg">${s.prev.date} ${esc(s.prev.rating)} → ${esc(j.rating)}</span>`:`<span class="pill">${s.prev.date} 이후 의견 유지</span>`):'<span class="pill new">이번 주 첫 분석</span>';
   $('#app').innerHTML=`
-  <div class="xnav" style="justify-content:space-between;align-items:center"><a class="back" href="./${DQ?'?d='+DQ:''}">← ${esc(D.week)} 목록</a><a class="xbtn" href="https://ssong970719.github.io/stock-screener/">주식 스크리너로 →</a></div>
+  <div class="xnav" style="justify-content:space-between;align-items:center">${isScreener(s)?`<a class="back" href="./${DQ?'?d='+DQ:''}">← ${esc(D.week)} 목록</a>`:`<a class="back" href="mine.html">← 내 관심 종목</a>`}<span style="display:flex;gap:8px;flex-wrap:wrap">${isMine(s)&&isScreener(s)?'<a class="xbtn" href="mine.html">내 관심 종목</a>':''}<a class="xbtn" href="https://ssong970719.github.io/stock-screener/">주식 스크리너로 →</a></span></div>
   <header class="top" style="margin-top:8px;align-items:center">
     <div><h1>${esc(s.name)}</h1><div class="meta">${esc(s.market==='KR'?s.code:s.ticker)} · ${MKN[s.market]} · ${esc(f_ind(s))} · 자료 기준 ${esc(D.date)} · ${ext}</div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${rt(j.rating,true)}${vbadge(s.verify)}</div>
@@ -177,7 +177,7 @@ getJSON(dataUrl()).then(D=>{
       ${R.risk&&!R.risk.error?`<p style="margin:6px 0"><b>리스크</b> <span class="badge ${esc(R.risk.level)}">위험 ${esc(R.risk.level)}</span><br><span style="font-size:14px;color:var(--ink-2)">${srcify(R.risk.headline)}</span></p>`:''}</div>
   </section>
   <section class="grid2">
-    <div class="panel"><h2>스크리너가 고른 이유</h2>${Object.entries(s.screen_reasons||{}).map(([k,v])=>`<p style="margin:6px 0"><b>${esc(k)}</b><br><span style="color:var(--ink-2);font-size:14px">${(v||[]).map(esc).join(' · ')||'–'}</span></p>`).join('')}
+    <div class="panel"><h2>${isScreener(s)?'스크리너가 고른 이유':'내가 추가한 관심 종목'}</h2>${isScreener(s)?'':`<p style="margin:6px 0;color:var(--ink-2);font-size:14px">스크리너가 고른 종목이 아니라 직접 추가한 종목입니다${s.added?` (${esc(s.added)} 추가)`:''}. 분석일 ${esc(s.analyzed||D.date)}.</p>`}${Object.entries(s.screen_reasons||{}).map(([k,v])=>`<p style="margin:6px 0"><b>${esc(k)}</b><br><span style="color:var(--ink-2);font-size:14px">${(v||[]).map(esc).join(' · ')||'–'}</span></p>`).join('')}
       <p style="font-size:13.5px;margin:10px 0 0"><a href="${esc(D.screener_site)}">기존 주식 스크리너에서 보기 →</a></p></div>
     <div class="panel"><h2>참고한 뉴스 (최근 2주)</h2>${(s.news||[]).length?`<ol class="news" style="padding-left:20px;margin:0">${s.news.map((n,i)=>`<li id="news${i+1}"><span class="d">${esc(n.date.slice(5))}</span><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="muted" style="font-size:12.5px">${esc(n.source)}</span></li>`).join('')}</ol>`:'<p class="none">최근 뉴스가 없습니다.</p>'}
       ${(s.fund||{}).business?`<h3 style="font-size:15px;margin:14px 0 4px">회사 소개</h3><p style="margin:0;font-size:13.5px;color:var(--ink-2)">${esc(s.fund.business)}</p>`:''}</div>
