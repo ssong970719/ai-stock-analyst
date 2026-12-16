@@ -145,7 +145,7 @@ getJSON(dataUrl()).then(D=>{
   const ext=s.market==='KR'?`<a href="https://finance.naver.com/item/main.naver?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">네이버 증권 ↗</a>`:`<a href="https://finance.yahoo.com/quote/${encodeURIComponent(s.ticker)}" target="_blank" rel="noopener">Yahoo Finance ↗</a>`;
   const prev=s.prev?(s.prev.rating!==j.rating?`<span class="pill chg">${s.prev.date} ${esc(s.prev.rating)} → ${esc(j.rating)}</span>`:`<span class="pill">${s.prev.date} 이후 의견 유지</span>`):'<span class="pill new">이번 주 첫 분석</span>';
   $('#app').innerHTML=`
-  <a class="back" href="./${DQ?'?d='+DQ:''}">← ${esc(D.week)} 목록</a>
+  <div class="xnav" style="justify-content:space-between;align-items:center"><a class="back" href="./${DQ?'?d='+DQ:''}">← ${esc(D.week)} 목록</a><a class="xbtn" href="https://ssong970719.github.io/stock-screener/">주식 스크리너로 →</a></div>
   <header class="top" style="margin-top:8px;align-items:center">
     <div><h1>${esc(s.name)}</h1><div class="meta">${esc(s.market==='KR'?s.code:s.ticker)} · ${MKN[s.market]} · ${esc(f_ind(s))} · 자료 기준 ${esc(D.date)} · ${ext}</div></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${rt(j.rating,true)}${vbadge(s.verify)}</div>
