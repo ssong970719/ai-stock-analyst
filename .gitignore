@@ -1,0 +1,7 @@
+public/
+data/input.json
+data/reports/
+data/verify/
+__pycache__/
+*.pyc
+.venv/

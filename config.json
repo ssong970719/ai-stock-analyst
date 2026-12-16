@@ -1,0 +1,101 @@
+{
+  "source": "https://ssong970719.github.io/stock-screener/data/latest.json",
+  "screener_site": "https://ssong970719.github.io/stock-screener/",
+  "pick": {
+    "composite": 5,
+    "chart_composite": 5
+  },
+  "markets": {
+    "KR": {
+      "name": "한국",
+      "bench": "^KS11",
+      "bench_name": "코스피"
+    },
+    "US": {
+      "name": "미국",
+      "bench": "^GSPC",
+      "bench_name": "S&P 500"
+    }
+  },
+  "macro": [
+    [
+      "^KS11",
+      "코스피"
+    ],
+    [
+      "^KQ11",
+      "코스닥"
+    ],
+    [
+      "^GSPC",
+      "S&P 500"
+    ],
+    [
+      "^IXIC",
+      "나스닥"
+    ],
+    [
+      "^SOX",
+      "필라델피아 반도체"
+    ],
+    [
+      "^VIX",
+      "VIX(변동성)"
+    ],
+    [
+      "^TNX",
+      "미 10년 국채금리"
+    ],
+    [
+      "KRW=X",
+      "원/달러"
+    ],
+    [
+      "CL=F",
+      "WTI 유가"
+    ],
+    [
+      "GC=F",
+      "금"
+    ]
+  ],
+  "news_days": 14,
+  "news_max": 8,
+  "model": "sonnet",
+  "stock_workers": 2,
+  "horizon": "3~6개월",
+  "track_weeks": 26,
+  "verify": {
+    "horizon_days": 20,
+    "target_r": 2.0,
+    "replays": 10000,
+    "seed": 19,
+    "block": 5,
+    "lookback_days": 500,
+    "atr_days": 14,
+    "atr_mult": 2.0,
+    "swing_days": 20,
+    "swing_buffer_atr": 0.25,
+    "stop_min_atr": 1.0,
+    "stop_max_atr": 3.0,
+    "account_krw": 10000000,
+    "max_loss_pct": 0.01,
+    "max_position_pct": 0.3,
+    "costs": {
+      "KR": {
+        "buy_commission": 0.00015,
+        "sell_commission": 0.00015,
+        "sell_tax": 0.002,
+        "note": "국내: 수수료 0.015%씩, 매도 거래세 약 0.20%(코스피·코스닥 공통 가정, 세율은 바뀔 수 있음)"
+      },
+      "US": {
+        "buy_commission": 0.001,
+        "sell_commission": 0.001,
+        "sell_tax": 0.0,
+        "note": "미국: 국내 증권사 해외주식 수수료 0.1%씩 가정, 환전 비용·SEC 수수료 제외"
+      }
+    },
+    "verdict_gap": 0.05,
+    "verdict_strong": 0.15
+  }
+}
